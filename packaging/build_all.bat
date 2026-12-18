@@ -14,4 +14,6 @@ if errorlevel 1 exit /b 1
 set /p VERSION=<build\windows\version.txt
 if not defined VERSION exit /b 1
 "%MAKENSIS%" /V3 /INPUTCHARSET UTF8 /DAPP_VERSION=%VERSION% packaging\bleach_ixbrl.nsi || exit /b 1
-echo Created installer\BLEACHiXBRL-%VERSION%-Setup.exe
+set "SETUP=installer\BLEACHiXBRL-%VERSION%-Setup.exe"
+"%PYTHON%" -c "import hashlib, pathlib, sys; p=pathlib.Path(sys.argv[1]); p.with_suffix('.exe.sha256').write_text(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n', encoding='ascii')" "%SETUP%" || exit /b 1
+echo Created %SETUP% and %SETUP%.sha256
