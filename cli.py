@@ -11,7 +11,7 @@ Usage:
 
 Examples:
     # Konverzija sa ESEF validacijom i pakovanjem
-    python cli.py convert bilans_2025.xlsx --output report.xhtml --taxonomy esef --validate --package
+    python cli.py convert examples/bilans_2025.xlsx --output report.xhtml --taxonomy esef --validate --package
 
     # Samo validacija postojećeg XHTML-a
     python cli.py validate report.xhtml --taxonomy esef
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from bleach_ixbrl.converter import convert
 from bleach_ixbrl.packager import Packager
@@ -167,6 +168,7 @@ def cmd_taxonomies(args):
 
 def cmd_mapping_template(args):
     """Generiše template Excel sa mapping sheetom."""
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     create_template(args.output)
     print(f"✅ Template kreiran: {args.output}")
     print("   Sheets: mapping, contexts, units, bilans")

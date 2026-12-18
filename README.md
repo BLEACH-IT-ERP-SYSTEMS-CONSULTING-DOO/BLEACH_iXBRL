@@ -4,6 +4,18 @@
 
 Windows aplikacija, lokalni web interfejs i Python CLI za pretvaranje finansijskih tabela u Inline XBRL. Arelle 2.49.0 je ugrađen u Windows izdanje. Interfejs je na srpskom i engleskom, sa svetlom i tamnom temom.
 
+## Preuzimanje i pokretanje
+
+**Za korišćenje aplikacije** otvori [Windows pakete na GitHub Actions](https://github.com/BLEACH-IT-ERP-SYSTEMS-CONSULTING-DOO/BLEACH_iXBRL/actions/workflows/windows.yml), izaberi uspešno pokretanje sa grane `main` i preuzmi artefakt `BLEACH-iXBRL-Windows`. Za preuzimanje artefakta prijavi se na GitHub.
+
+**Za izradu iz izvornog koda** izaberi **Code → Download ZIP** na željenoj grani i raspakuj ceo folder na Windowsu. Na primer, koristi `C:\Projects\BLEACH_iXBRL`. Komanda radi i bez instaliranog Gita.
+
+1. Instaliraj [NSIS 3](https://nsis.sourceforge.io/Download) i Python 3.11 x64 sa Windows launcherom. Ako već imaš `uv`, skripta preko njega priprema Python 3.11.
+2. Dvaput klikni na **Build-Windows.bat** u korenu projekta. Potreban je internet za zavisnosti i prvo preuzimanje IFRS šema.
+3. Posle uspešnih testova pokreni `installer\BLEACHiXBRL-1.1.0-Setup.exe`. Za pokretanje bez instalacije koristi `dist\windows\BLEACHiXBRL.exe`.
+
+Skripta koristi zaseban folder `.venv-build`. Za automatizovanu izradu pokreni `.\Build-Windows.bat --no-pause`. Pored instalera nastaje datoteka `.exe.sha256`. Za proveru preuzete datoteke uporedi vrednost iz nje sa rezultatom `Get-FileHash .\BLEACHiXBRL-1.1.0-Setup.exe` u PowerShell-u.
+
 ![Svetla tema](docs/light.png)
 
 <details>
@@ -15,7 +27,7 @@ Windows aplikacija, lokalni web interfejs i Python CLI za pretvaranje finansijsk
 
 ## Instalacija i prva provera
 
-1. Preuzmi artefakt **BLEACH-iXBRL-Windows** iz uspešnog Windows pokretanja u kartici **Actions**. Raspakuj ZIP i pokreni `BLEACHiXBRL-1.1.0-Setup.exe`.
+1. Raspakuj preuzeti paket ili otvori lokalni folder `installer` i pokreni `BLEACHiXBRL-1.1.0-Setup.exe`.
 2. Instalacija se obavlja za trenutnog korisnika na 64-bitnom Windowsu. NSIS pre kopiranja proverava konverziju i pokreće Arelle nad ispravnim i namerno neispravnim dokumentom. Za to nisu potrebni Python ni internet.
 3. Otvori **BLEACH iXBRL** iz Start menija. WebView2 prikazuje nativni prozor. Ako nije dostupan, aplikacija koristi podrazumevani pregledač i ikonu u sistemskoj traci.
 4. Izaberi **Učitaj primer** i **Konvertuj u iXBRL**. Očekivani rezultat za `bilans_2025.xlsx` je 19 stavki, dva konteksta i jedna valuta. Pregledaj izveštaj i preuzmi XHTML ili ZIP.
@@ -67,7 +79,8 @@ python cli.py package output/report.xhtml --lei 529900T8BM49AURSDO55 -o output/a
 | Svi testovi sa stvarnim Arelle proverama | `python -m pytest -q` |
 | Stil i format | `python -m ruff check .` i `python -m ruff format --check .` |
 | Edge bez korisničkog profila | `python -m pip install playwright==1.66.0` pa `python scripts/test_ui.py` |
-| Testovi, PyInstaller, provera EXE i NSIS | `.\packaging\build_all.bat` |
+| Priprema okruženja i kompletna izrada | `.\Build-Windows.bat --no-pause` |
+| Testovi, PyInstaller, provera EXE i NSIS u aktivnom okruženju | `.\packaging\build_all.bat` |
 | Provera na čistom Windows profilu | `.\scripts\test_installer.ps1` |
 
 Šest fajlova `accounts.*` sadrži isti skup podataka u XLSX, XLSM bez VBA koda, XLS, ODS, CSV i TSV formatu. Svaki daje osam stavki u četiri konteksta. Prihod tekuće godine je 1.250,00 EUR, trošak −800,25 EUR, rezultat 449,75 EUR. `concepts.xlsx` pokriva 62 naziva i 52 jedinstvena koncepta kroz dve godine, ukupno 104 stavke. QA proverava i originalni bilans i šablon generisan iz aplikacije.

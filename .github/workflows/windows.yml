@@ -19,25 +19,27 @@ jobs:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: requirements*.txt
-      - name: Install build and test tools
+      - name: Install NSIS if missing
         shell: pwsh
         run: |
-          python -m pip install -r requirements-dev.txt playwright==1.66.0
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress }
-      - run: python -m ruff check .
-      - run: python -m ruff format --check .
-      - name: Test, freeze and compile NSIS
+      - name: Build from a clean checkout
         shell: cmd
-        run: packaging\build_all.bat
+        run: Build-Windows.bat --no-pause
+      - run: .\.venv-build\Scripts\python.exe -m ruff check .
+      - run: .\.venv-build\Scripts\python.exe -m ruff format --check .
       - name: Install, validate all examples, reinstall and uninstall
         run: ./scripts/test_installer.ps1
       - name: Check both themes and browser downloads
-        run: python scripts/test_ui.py
+        run: |
+          .\.venv-build\Scripts\python.exe -m pip install playwright==1.66.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv-build\Scripts\python.exe scripts/test_ui.py
       - uses: actions/upload-artifact@v4
         with:
           name: BLEACH-iXBRL-Windows
           path: |
             installer/BLEACHiXBRL-*-Setup.exe
+            installer/BLEACHiXBRL-*-Setup.exe.sha256
             output/*.png
           if-no-files-found: error

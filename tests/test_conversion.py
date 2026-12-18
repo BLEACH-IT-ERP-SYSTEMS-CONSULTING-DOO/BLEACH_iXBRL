@@ -1,5 +1,7 @@
 """Assert both the number and the meaning of the output facts."""
 
+import subprocess
+import sys
 from decimal import Decimal
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -187,3 +189,18 @@ def test_prevent_overwrite_and_archive_traversal(tmp_path):
     assert original == path.read_bytes()
     with pytest.raises(ValueError):
         Packager().package(str(path), str(tmp_path / "pkg.zip"), "../bad")
+
+
+def test_cli_template_creates_missing_output_directory(tmp_path):
+    destination = tmp_path / "new folder" / "template.xlsx"
+    subprocess.run(
+        [sys.executable, str(EXAMPLES.parent / "cli.py"), "mapping-template", str(destination)],
+        cwd=tmp_path,
+        check=True,
+    )
+    assert openpyxl.load_workbook(destination).sheetnames == [
+        "mapping",
+        "contexts",
+        "units",
+        "bilans",
+    ]
