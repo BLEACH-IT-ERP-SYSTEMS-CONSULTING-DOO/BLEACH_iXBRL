@@ -1,0 +1,122 @@
+{% from 'icons.html' import icon %}
+{% macro t(sr, en) -%}<span class="sr">{{ sr }}</span><span class="en">{{ en }}</span>{%- endmacro %}
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ about.NAME }} · {{ about.AUTHOR }}</title>
+  <script src="/static/theme.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><svg width="37" height="37" viewBox="0 0 36 36" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#5ee4c5"/>
+    <path d="M9 8h12a6 6 0 0 1 4 10 6 6 0 0 1-4 10H9l4-6h8v-2H11l4-5h6v-2H9z" fill="#112a39"/>
+  </svg><b>BLEACH <em>iXBRL</em></b></div>
+  <nav>
+    <button data-page="convert">{{ icon('swap') }}{{ t('Konverzija','Convert') }}</button>
+    <button data-page="validate">{{ icon('check') }}{{ t('Validacija','Validate') }}</button>
+    <button data-page="examples">{{ icon('folder') }}{{ t('Primeri','Examples') }}</button>
+    <button data-page="docs">{{ icon('book') }}{{ t('Uputstvo','Guide') }}</button>
+  </nav>
+  <section class="identity">
+    <small>{{ t('Autor aplikacije','Application author') }}</small>
+    <strong>{{ about.AUTHOR }}</strong>
+    <p>{{ about.COMPANY }}</p>
+    <span>v{{ about.VERSION }}</span>
+  </section>
+</aside>
+<main>
+  <header>
+    <div class="status"><i></i><span id="engine">Arelle</span></div>
+    <div class="actions">
+      <button id="language" aria-label="Jezik / Language">EN</button>
+      <button id="theme" aria-label="Tema / Theme">{{ icon('moon') }}{{ icon('sun') }}</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <section id="task">
+      <h1 class="convert">{{ t('Kreiraj iXBRL izveštaj','Create an iXBRL report') }}</h1>
+      <h1 class="validate">{{ t('Proveri iXBRL izveštaj','Validate an iXBRL report') }}</h1>
+      <p class="intro convert">{{ t('Učitaj tabelu, proveri podešavanja i preuzmi izveštaj.','Load a spreadsheet, review the settings and download your report.') }}</p>
+      <p class="intro validate">{{ t('Učitaj postojeći XHTML i odaberi vrstu provere.','Load an existing XHTML report and choose a validation method.') }}</p>
+      <form id="job">
+        <div class="panel source">
+          <h2><span class="step">1</span>{{ t('Ulazni dokument','Source file') }}</h2>
+          <input type="file" id="file" hidden>
+          <button type="button" id="drop">
+            <svg width="82" height="72" viewBox="0 0 82 72" fill="none" aria-hidden="true">
+              <path d="M28 7h28l12 12v36a5 5 0 0 1-5 5H28a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5Z" fill="var(--soft)" stroke="currentColor" stroke-width="2"/>
+              <path d="M55 8v13h12M33 29h25v18H33zM33 35h25m-25 6h25M42 29v18" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="11" y="38" width="29" height="29" rx="9" fill="var(--accent)"/>
+              <path d="M25.5 60V46m-6 6 6-6 6 6" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong id="filename">{{ t('Prevuci fajl ovde','Drop your file here') }}</strong>
+            <span id="formats" class="muted"></span>
+            <span class="choose">{{ t('Izaberi fajl','Choose file') }}</span>
+          </button>
+          <div class="resources convert">
+            <button type="button" id="sample">{{ icon('file',17) }}{{ t('Učitaj primer','Try sample') }}</button>
+            <a download href="/template">{{ icon('download',17) }}{{ t('Excel šablon','Excel template') }}</a>
+          </div>
+          <p class="local">{{ icon('lock',15) }}{{ t('Obrada na ovom računaru','Processed on this device') }}</p>
+        </div>
+        <div class="panel settings">
+          <h2><span class="step">2</span>{{ t('Podešavanja','Settings') }}</h2>
+          <label>{{ t('Profil taksonomije','Taxonomy profile') }}
+            <select name="taxonomy">
+              {% for profile in taxonomies %}<option value="{{ profile.key }}">{{ profile.key|upper }} · {{ profile.default_currency }}</option>{% endfor %}
+            </select>
+          </label>
+          <div class="fields convert">
+            <label>{{ t('Identifikator / LEI','Identifier / LEI') }}<input name="entity" maxlength="64" pattern="[a-zA-Z0-9_\-]+" placeholder="LEI"></label>
+            <label>{{ t('Godina','Year') }}<input name="fiscal_year" type="number" required min="1000" max="9999" value="{{ year }}"></label>
+          </div>
+          <label>{{ t('Provera dokumenta','Validation method') }}
+            <select name="validate_mode">
+              <option value="arelle">Arelle · XBRL 2.1</option>
+              <option value="structural">XML</option>
+              <option value="none" class="convert">—</option>
+            </select>
+          </label>
+          <p class="hint" id="hint"></p>
+          <details class="convert">
+            <summary>{{ icon('settings',17) }}{{ t('Dodatne opcije','More options') }}</summary>
+            <label>{{ t('List za mapiranje','Mapping sheet') }}<input name="mapping_sheet" value="mapping" maxlength="31"></label>
+            <label class="tick"><input type="checkbox" name="package" checked>{{ t('Kreiraj i ZIP arhivu','Include ZIP archive') }}</label>
+          </details>
+          <button type="submit" class="primary" id="run">
+            <span class="convert">{{ t('Konvertuj u iXBRL','Convert to iXBRL') }}</span>
+            <span class="validate">{{ t('Pokreni proveru','Validate report') }}</span>{{ icon('arrow') }}
+          </button>
+        </div>
+      </form>
+      <section class="panel" id="result" role="status" aria-live="polite" tabindex="-1" hidden></section>
+      <p class="note">{{ t('Provera obuhvata izabranu šemu. Za regulatornu predaju potrebne su dodatne provere.','Validation covers the selected schema. Regulatory filing requires additional checks.') }}</p>
+    </section>
+    <section id="examples" hidden>
+      <h1>{{ t('Primeri za vežbu','Sample files') }}</h1>
+      <p class="intro">{{ t('Učitaj primer ili ga preuzmi za rad u tabeli. Svi primeri koriste IFRS koncepte.','Open a sample or download it to edit. All examples use IFRS concepts.') }}</p>
+      <div class="panel">
+        {% for name in examples %}
+          <div class="example">
+            {{ icon('file') }}<div><strong>{{ name }}</strong>
+            <p>{% if name.startswith('bilans') %}{{ t('Ručno mapiranje · 19 stavki','Manual mapping · 19 facts') }}
+            {% elif name.startswith('concepts') %}{{ t('Svi ugrađeni koncepti','All built-in concepts') }}
+            {% else %}{{ t('Dve godine · 8 iskazanih vrednosti','Two years · 8 reported values') }}{% endif %}</p></div>
+            <button data-sample="{{ name }}">{{ t('Učitaj','Load') }}</button>
+            <a href="/examples/{{ name }}" download aria-label="Download {{ name }}">{{ icon('download') }}</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    <section id="docs" hidden>{% include 'docs.html' %}</section>
+    <footer>{{ about.AUTHOR }} · {{ about.COMPANY }}</footer>
+  </div>
+</main>
+<dialog><div class="actions"><strong>{{ t('Pregled izveštaja','Report preview') }}</strong><button id="close" aria-label="Zatvori / Close">{{ icon('close') }}</button></div><iframe title="iXBRL" sandbox></iframe></dialog>
+</body>
+</html>

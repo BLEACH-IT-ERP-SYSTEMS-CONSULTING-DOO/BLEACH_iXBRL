@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: real Arelle check, downloads public IFRS schemas on the first run"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+exclude = ["build", "dist", "output", ".venv"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

@@ -1,0 +1,43 @@
+name: Windows installer and QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install build and test tools
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements-dev.txt playwright==1.66.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (!(Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress }
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - name: Test, freeze and compile NSIS
+        shell: cmd
+        run: packaging\build_all.bat
+      - name: Install, validate all examples, reinstall and uninstall
+        run: ./scripts/test_installer.ps1
+      - name: Check both themes and browser downloads
+        run: python scripts/test_ui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BLEACH-iXBRL-Windows
+          path: |
+            installer/BLEACHiXBRL-*-Setup.exe
+            output/*.png
+          if-no-files-found: error

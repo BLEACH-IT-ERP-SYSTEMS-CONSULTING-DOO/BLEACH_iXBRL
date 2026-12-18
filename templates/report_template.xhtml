@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+      xmlns:ixt="{{ ixt_namespace }}"
+      xmlns:xbrli="http://www.xbrl.org/2003/instance"
+      xmlns:link="http://www.xbrl.org/2003/linkbase"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
+      xmlns:iso4217="http://www.xbrl.org/2003/iso4217"
+      {% for prefix, uri in namespaces.items() %}
+      xmlns:{{ prefix }}="{{ uri }}"
+      {% endfor %}>
+<head>
+  <title>iXBRL Report — {{ fiscal_year }}</title>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+  <style type="text/css">
+    body {
+      font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+      max-width: 210mm;
+      margin: 2cm auto;
+      padding: 1cm;
+      color: #1a1a1a;
+      line-height: 1.6;
+    }
+    h1 { font-size: 20pt; border-bottom: 2px solid #003366; padding-bottom: 8px; }
+    h2 { font-size: 14pt; color: #003366; margin-top: 24px; }
+    h3 { font-size: 11pt; color: #333; margin-top: 16px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 10pt;
+    }
+    th {
+      background: #003366;
+      color: white;
+      padding: 6px 10px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 5px 10px;
+      border-bottom: 1px solid #ddd;
+    }
+    tr:nth-child(even) { background: #f8f8f8; }
+    .total-row td {
+      font-weight: bold;
+      border-top: 2px solid #003366;
+      background: #eef3f8;
+    }
+    .section-header {
+      background: #003366;
+      color: white;
+      padding: 8px 16px;
+      margin-top: 32px;
+      font-size: 12pt;
+      font-weight: bold;
+    }
+    .meta-box {
+      background: #f4f4f4;
+      border: 1px solid #ccc;
+      padding: 12px 20px;
+      margin: 16px 0;
+      font-size: 9pt;
+      color: #666;
+    }
+    .company-info-box {
+      background: #f0f4f8;
+      border: 1px solid #b0c4de;
+      border-radius: 4px;
+      padding: 16px 20px;
+      margin: 16px 0;
+    }
+    .company-info-box h2 { margin-top: 0; }
+    .company-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 24px;
+      font-size: 10pt;
+    }
+    .company-info-grid .label { color: #666; font-weight: 600; }
+
+    .value-col { text-align: right; }
+    .note-item {
+      background: #fafafa;
+      border-left: 3px solid #003366;
+      padding: 8px 16px;
+      margin: 8px 0;
+    }
+    .note-item h4 { margin: 0 0 4px 0; font-size: 11pt; color: #003366; }
+    .note-item p { margin: 0; font-size: 10pt; }
+  </style>
+</head>
+<body>
+
+<!-- ============ META ============ -->
+<div class="meta-box">
+  <strong>{{ generator }}</strong> — Generated: {{ generated_at }}<br/>
+  Taxonomy: {{ taxonomy.name }} | Fiscal Year: {{ fiscal_year }}<br/>
+  Entity: {{ entity_identifier }} ({{ entity_scheme }})
+</div>
+
+<!-- ============ COMPANY INFO ============ -->
+{% if company_info %}
+<div class="company-info-box">
+  <h2>{{ company_info.get('Company Name', 'Financial Report') }}</h2>
+  <div class="company-info-grid">
+    {% for key, val in company_info.items() %}
+    <div><span class="label">{{ key }}:</span> {{ val }}</div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<h1>Financial Report — FY {{ fiscal_year }}</h1>
+
+<!-- ============ iXBRL HEADER (hidden) ============ -->
+<div style="display:none">
+  <ix:header>
+    <ix:references>
+      <link:schemaRef xlink:type="simple" xlink:href="{{ schema_ref }}"/>
+    </ix:references>
+
+    <ix:resources>
+      {% for ctx in contexts %}
+      <xbrli:context id="{{ ctx.id }}">
+        <xbrli:entity>
+          <xbrli:identifier scheme="{{ ctx.entity_scheme }}">{{ ctx.entity_identifier }}</xbrli:identifier>
+        </xbrli:entity>
+        <xbrli:period>
+          {% if ctx.period_type == 'instant' %}
+          <xbrli:instant>{{ ctx.instant_date or '' }}</xbrli:instant>
+          {% else %}
+          {% if ctx.start_date %}<xbrli:startDate>{{ ctx.start_date }}</xbrli:startDate>{% endif %}
+          {% if ctx.end_date %}<xbrli:endDate>{{ ctx.end_date }}</xbrli:endDate>{% endif %}
+          {% endif %}
+        </xbrli:period>
+      </xbrli:context>
+      {% endfor %}
+
+      {% for u in units %}
+      <xbrli:unit id="{{ u.id }}">
+        {% if u.numerator and u.denominator %}
+        <xbrli:divide>
+          <xbrli:unitNumerator><xbrli:measure>{{ u.numerator }}</xbrli:measure></xbrli:unitNumerator>
+          <xbrli:unitDenominator><xbrli:measure>{{ u.denominator }}</xbrli:measure></xbrli:unitDenominator>
+        </xbrli:divide>
+        {% else %}
+        <xbrli:measure>{{ u.measure }}</xbrli:measure>
+        {% endif %}
+      </xbrli:unit>
+      {% endfor %}
+    </ix:resources>
+  </ix:header>
+</div>
+
+<!-- ============ FACTS ============ -->
+
+{# --- Grupisanje faktova po section-u (ako je auto-mapped) ili po imenu (fallback) --- #}
+{% set ns = namespace(
+  balance_sheet=[], income_statement=[], cash_flow=[], other=[]
+) %}
+
+{% for f in facts %}
+  {% if f.section == 'balance_sheet' %}
+    {% set _ = ns.balance_sheet.append(f) %}
+  {% elif f.section == 'income_statement' %}
+    {% set _ = ns.income_statement.append(f) %}
+  {% elif f.section == 'cash_flow' %}
+    {% set _ = ns.cash_flow.append(f) %}
+  {% else %}
+    {% set _ = ns.other.append(f) %}
+  {% endif %}
+{% endfor %}
+
+{# --- Macro za renderovanje tabele faktova --- #}
+{% macro render_facts_table(fact_list) %}
+<table>
+  <thead><tr><th>Concept</th><th>Label</th><th>Context</th><th>Unit</th><th>Scale</th><th class="value-col">Value</th></tr></thead>
+  <tbody>
+  {% for f in fact_list %}
+    <tr>
+      <td><code>{{ f.name }}</code></td>
+      <td>{{ f.label }}</td>
+      <td>{{ f.ctx }}</td>
+      <td>{{ f.unit }}</td><td>{{ f.scale if f.is_numeric else "" }}</td>
+      <td class="value-col">
+        {% if f.is_numeric %}
+        {% if f.sign %}−{% endif %}<ix:nonFraction name="{{ f.name }}" contextRef="{{ f.ctx }}" unitRef="{{ f.unit }}"
+                        decimals="{{ f.decimals }}" scale="{{ f.scale }}"
+                        {% if f.sign %}sign="-" {% endif %}
+                        {% if f.format %}format="{{ f.format }}"{% endif %}>{{ f.display }}</ix:nonFraction>
+        {% else %}
+        <ix:nonNumeric name="{{ f.name }}" contextRef="{{ f.ctx }}"
+                       {% if f.format %}format="{{ f.format }}"{% endif %}>{{ f.display }}</ix:nonNumeric>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{# Balance Sheet #}
+{% if ns.balance_sheet %}
+<h2>Balance Sheet</h2>
+{{ render_facts_table(ns.balance_sheet) }}
+{% endif %}
+
+{# Income Statement #}
+{% if ns.income_statement %}
+<h2>Income Statement</h2>
+{{ render_facts_table(ns.income_statement) }}
+{% endif %}
+
+{# Cash Flow #}
+{% if ns.cash_flow %}
+<h2>Cash Flow Statement</h2>
+{{ render_facts_table(ns.cash_flow) }}
+{% endif %}
+
+{# Other facts (klasični mapping bez section-a) #}
+{% if ns.other %}
+<h2>Additional Disclosures</h2>
+{{ render_facts_table(ns.other) }}
+{% endif %}
+
+{# --- Notes (tekst bez izmišljenog koncepta) --- #}
+{% if notes %}
+<h2>Notes to Financial Statements</h2>
+{% for note in notes %}
+<div class="note-item">
+  <h4>{{ note.id }}: {{ note.title }}</h4>
+  <p>{{ note.text }}</p>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- ============ FOOTER ============ -->
+<hr style="margin-top: 40px; border: none; border-top: 1px solid #ccc;"/>
+<p style="font-size: 8pt; color: #999; text-align: center;">
+  Generated by {{ generator }} · {{ author }} · {{ company }} on {{ generated_at }}<br/>
+  Taxonomy: {{ taxonomy.name }} | This document contains Inline XBRL tags.
+</p>
+
+</body>
+</html>
